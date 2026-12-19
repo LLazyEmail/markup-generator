@@ -16,8 +16,8 @@ async function main(): Promise<void> {
   rmSync(dir, { recursive: true, force: true });
 
   const logger = {
-    info: (message: string) => process.stdout.write(message + '\n'),
-    error: (message: string) => process.stderr.write(message + '\n'),
+    info: (message: string) => process.stdout.write(`${message}\n`),
+    error: (message: string) => process.stderr.write(`${message}\n`),
   };
 
   const written = await writeGeneratedEmail({
@@ -51,6 +51,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error) => {
-  process.stderr.write(String(error) + '\n');
+  process.stderr.write(`${String(error)}\n`);
   process.exitCode = 1;
 });

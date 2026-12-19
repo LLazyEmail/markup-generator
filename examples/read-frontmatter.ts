@@ -9,6 +9,6 @@ import { readFrontMatter } from 'markup-generator';
 const result = readFrontMatter('tests/source.md');
 
 process.stdout.write(
-  'front matter keys: ' + Object.keys(result.frontMatter).join(', ') + '\n'
+  `front matter keys: ${Object.keys(result.frontMatter).join(', ')}\n`
 );
-process.stdout.write('markdown length: ' + result.markdown.length + '\n');
+process.stdout.write(`markdown length: ${result.markdown.length}\n`);
