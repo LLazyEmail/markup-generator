@@ -53,7 +53,7 @@ function recorder(): { calls: Call[]; render: api.RenderTemplate } {
   const calls: Call[] = [];
   const render: api.RenderTemplate = (id, input) => {
     calls.push({ id, string: input.string, data: input.data });
-    return '<html>' + input.string + '</html>';
+    return `<html>${input.string}</html>`;
   };
   return { calls, render };
 }
@@ -89,7 +89,7 @@ describe('generateTemplate pipeline', () => {
     expect(calls[0].id).toBe('hn');
     expect(calls[0].data).toEqual({ title: 'Hello', preview: 'World' });
     expect(calls[0].string).toContain('<h1 style="margin: 0 0 8px 0;">Hello</h1>');
-    expect(readFileSync(out, 'utf8')).toBe('<html>' + calls[0].string + '</html>');
+    expect(readFileSync(out, 'utf8')).toBe(`<html>${calls[0].string}</html>`);
   });
 
   test('defaultTemplateId is used when --template is absent, and --template wins over it', async () => {
@@ -457,7 +457,7 @@ describe('writeJson serialization edge cases (regression)', () => {
 
   test('functions are rejected in pretty and compact mode', () => {
     for (const pretty of [true, false]) {
-      const target = join(dir, 'fn-' + pretty + '.json');
+      const target = join(dir, `fn-${pretty}.json`);
       expect(() => api.writeJson(target, () => 1, pretty)).toThrow(api.MarkupGeneratorError);
       expect(existsSync(target)).toBe(false);
     }
@@ -636,13 +636,13 @@ describe('writeGeneratedEmail edge cases', () => {
       dir,
       logger: { info: (m) => infos.push(m) },
     });
-    expect(infos).toEqual(['✅  News → ' + out]);
+    expect(infos).toEqual([`✅  News → ${out}`]);
   });
 });
 
 describe('fs helpers edge cases', () => {
   test('passing skipFiles replaces the default skip list', () => {
-    for (const f of ['index.js', 'a.js', 'LATER.b.js', 'c.html']) write('tpl/' + f, '');
+    for (const f of ['index.js', 'a.js', 'LATER.b.js', 'c.html']) write(`tpl/${f}`, '');
     expect(api.listTemplateFiles(join(dir, 'tpl'))).toEqual(['a.js']);
     expect(api.listTemplateFiles(join(dir, 'tpl'), { skipFiles: ['a.js'] })).toEqual(['index.js']);
     expect(
