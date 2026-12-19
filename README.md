@@ -237,3 +237,42 @@ Tags: releases up to 4.1.0 used `v<version>` tags. From the next release on, tag
 
 Never hand-edit `version` in `package.json` or released sections of `CHANGELOG.md`, and don't publish from a local machine.
 
+## Examples
+
+Runnable usage examples live in [`examples/`](examples/). Each one is a small
+TypeScript script that uses the public API:
+
+```bash
+pnpm install
+pnpm run build                  # needed by examples that import 'markup-generator'
+pnpm exec tsx examples/write-newsletter.ts
+pnpm exec tsx examples/read-frontmatter.ts
+pnpm exec tsx examples/validate-and-write.ts
+pnpm exec tsx examples/error-handling.ts
+pnpm exec tsx examples/write-generated-email.ts
+```
+
+| Script | Shows |
+| --- | --- |
+| `write-newsletter.ts` | `writeGeneratedFile` with a unique `prefix` filename (`pnpm run example` runs this one) |
+| `read-frontmatter.ts` | `readFrontMatter` |
+| `validate-and-write.ts` | `validateTemplateData` / `hasErrors`, then `writeGeneratedFile` |
+| `error-handling.ts` | `MarkupGeneratorError` codes `EMPTY_CONTENT` and `FILE_EXISTS` |
+| `write-generated-email.ts` | `writeGeneratedEmail` with a `logger`, success and handled failure |
+
+See [`examples/README.md`](examples/README.md) for the expected output of each script.
+`tests/examples.test.ts` runs all of them during `pnpm test`, so the examples stay working.
+
+### Structured validation
+
+`validateTemplateData(data)` and `hasErrors(results)` are exported from `markup-generator`.
+They return structured `{ level, message, field? }` results and never print anything themselves:
+
+```ts
+import { validateTemplateData, hasErrors } from 'markup-generator';
+
+const results = validateTemplateData({ title: '', preview: 123 });
+if (hasErrors(results)) {
+  console.error(results);
+}
+```
