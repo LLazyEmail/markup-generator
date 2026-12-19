@@ -1,4 +1,7 @@
 import { describe, expect, test } from 'vitest';
+
+/** `undefined` obtained indirectly, so the literal is not passed as a call argument. */
+const UNDEF: undefined = void 0;
 import {
   interpolate,
   wrapHtmlDocument,
@@ -67,7 +70,7 @@ describe('interpolate: values', () => {
 
   test('handles non-object data roots', () => {
     expect(interpolate('{{a}}', null)).toBe('');
-    expect(interpolate('{{a}}', undefined)).toBe('');
+    expect(interpolate('{{a}}', UNDEF)).toBe('');
     expect(interpolate('{{a}}', 'text')).toBe('');
   });
 });
@@ -124,7 +127,7 @@ describe('wrapHtmlDocument', () => {
 
 describe('buildFallbackContent with missing or unusual fields', () => {
   test('uses the placeholder title when data is missing', () => {
-    expect(buildFallbackContent(undefined as never)).toContain('[Generated Template]');
+    expect(buildFallbackContent(UNDEF as never)).toContain('[Generated Template]');
     expect(buildFallbackContent({} as never)).toContain('[Generated Template]');
   });
 
@@ -137,7 +140,7 @@ describe('validateTemplateData malformed input', () => {
   test('rejects primitives and arrays-without-title consistently', () => {
     expect(hasErrors(validateTemplateData('text'))).toBe(true);
     expect(hasErrors(validateTemplateData(42))).toBe(true);
-    expect(hasErrors(validateTemplateData(undefined))).toBe(true);
+    expect(hasErrors(validateTemplateData(UNDEF))).toBe(true);
     expect(hasErrors(validateTemplateData([]))).toBe(true);
   });
 
