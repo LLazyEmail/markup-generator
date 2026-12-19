@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
 
-/** `undefined` obtained indirectly, so the literal is not passed as a call argument. */
-const UNDEF: undefined = void 0;
 import {
   interpolate,
   wrapHtmlDocument,
@@ -9,6 +7,9 @@ import {
   validateTemplateData,
   hasErrors,
 } from '@llazyemail/template';
+
+const missingValue: { value?: unknown } = {};
+const UNDEF = missingValue.value;
 
 /**
  * Edge cases for the `{{placeholder}}` interpolation used by
