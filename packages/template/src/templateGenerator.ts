@@ -64,7 +64,11 @@ function escapeHtml(value: string): string {
 
 function lookup(data: unknown, keyPath: string): unknown {
   return keyPath.split('.').reduce<unknown>((acc, key) => {
-    if (acc !== null && typeof acc === 'object' && key in (acc as object)) {
+    if (
+      acc !== null &&
+      typeof acc === 'object' &&
+      Object.prototype.hasOwnProperty.call(acc, key)
+    ) {
       return (acc as Record<string, unknown>)[key];
     }
     return undefined;
@@ -74,6 +78,8 @@ function lookup(data: unknown, keyPath: string): unknown {
 /**
  * Replace `{{key}}` / `{{nested.key}}` (HTML-escaped) and `{{{key}}}` (raw)
  * placeholders. Missing keys render as an empty string.
+ * Only own properties are read, so inherited keys such as `constructor` or
+ * `toString` also render as an empty string.
  */
 export function interpolate(template: string, data: unknown): string {
   const toText = (value: unknown): string =>
