@@ -1,5 +1,15 @@
 # Changelog
 
+## 4.3.0
+
+### Minor Changes
+
+- afb0114: Re-export `validateTemplateData`, `hasErrors` and the `ValidationResult` / `ValidationLevel` types from the `markup-generator` entry point, as already documented in `docs/using-as-core-of-larger-project.md`.
+
+### Patch Changes
+
+- 54d6536: fix(template): `interpolate` only reads own properties, so inherited keys such as `{{constructor}}` or `{{toString}}` render as an empty string instead of leaking prototype functions into the output
+
 ## 4.2.0
 
 ### Minor Changes
