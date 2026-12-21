@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.3.1
+
+### Patch Changes
+
+- 837334f: `writeJson` now throws `MarkupGeneratorError('JSON_WRITE')` for values that have no JSON representation (`undefined`, functions, symbols). Previously pretty mode (the default) silently wrote the invalid text `undefined` to the file.
+
 ## 4.3.0
 
 ### Minor Changes
