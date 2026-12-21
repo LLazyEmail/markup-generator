@@ -24,8 +24,14 @@ export {
   TemplateGenerator,
   createGenerator,
   DEFAULT_OUT_DIR,
+  // Structured template-data validation (already documented in
+  // docs/using-as-core-of-larger-project.md and used by examples/).
+  validateTemplateData,
+  hasErrors,
 } from '@llazyemail/template';
 export type {
+  ValidationResult,
+  ValidationLevel,
   RenderTemplate,
   GenerateTemplateOptions,
   TemplateCatalogEntry,
