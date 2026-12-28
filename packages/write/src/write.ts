@@ -6,6 +6,18 @@ import { MarkupGeneratorError } from './errors';
 import { generateFileName } from './generateFileName';
 import type { WriteGeneratedFileOptions } from './types';
 
+let writeHtmlWarned = false;
+
+function warnWriteHtmlOnce(): void {
+  if (writeHtmlWarned) return;
+  writeHtmlWarned = true;
+  process.emitWarning(
+    'writeHTML is deprecated since 4.0.0 and will be removed in v5. Use writeGeneratedFile({ fileName, content, dir }) instead.',
+    'DeprecationWarning',
+    'markup-generator:writeHTML'
+  );
+}
+
 /**
  * @deprecated since 4.0.0 — use `writeGeneratedFile({ fileName, content, dir })`,
  * which validates the same way, supports `overwrite: 'error'` and returns the
@@ -29,7 +41,10 @@ const writeHTML = (
   data: string,
   dir = 'generated',
   _message = ''
-): Promise<void> => writeText(fileName, data, dir);
+): Promise<void> => {
+  warnWriteHtmlOnce();
+  return writeText(fileName, data, dir);
+};
 
 const writeText = async (
   fileName: string,
