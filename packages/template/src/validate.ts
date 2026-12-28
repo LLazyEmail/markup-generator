@@ -6,6 +6,15 @@ export interface ValidationResult {
   field?: string;
 }
 
+/** Shared messages so CLI and tests stay in sync with the validator. */
+export const TEMPLATE_MESSAGES = {
+  NOT_OBJECT: 'template data must be a non-null object',
+  TITLE_REQUIRED: 'title is required and must be a non-empty string',
+  PREVIEW_TYPE: 'preview should be a string when present',
+  PREVIEW_TEXT_TYPE: 'previewText should be a string when present',
+  BODY_TYPE: 'bodyContent must be a string when present',
+} as const;
+
 /**
  * Pure validation for common template data shapes.
  * Returns structured results instead of printing, so callers (CLI, pipelines)
@@ -17,7 +26,7 @@ export function validateTemplateData(data: unknown): ValidationResult[] {
   if (data == null || typeof data !== 'object') {
     results.push({
       level: 'error',
-      message: 'template data must be a non-null object',
+      message: TEMPLATE_MESSAGES.NOT_OBJECT,
     });
     return results;
   }
@@ -28,7 +37,7 @@ export function validateTemplateData(data: unknown): ValidationResult[] {
     results.push({
       level: 'error',
       field: 'title',
-      message: 'title is required and must be a non-empty string',
+      message: TEMPLATE_MESSAGES.TITLE_REQUIRED,
     });
   }
 
@@ -36,7 +45,15 @@ export function validateTemplateData(data: unknown): ValidationResult[] {
     results.push({
       level: 'warning',
       field: 'preview',
-      message: 'preview should be a string when present',
+      message: TEMPLATE_MESSAGES.PREVIEW_TYPE,
+    });
+  }
+
+  if (d.previewText != null && typeof d.previewText !== 'string') {
+    results.push({
+      level: 'warning',
+      field: 'previewText',
+      message: TEMPLATE_MESSAGES.PREVIEW_TEXT_TYPE,
     });
   }
 
@@ -44,7 +61,7 @@ export function validateTemplateData(data: unknown): ValidationResult[] {
     results.push({
       level: 'error',
       field: 'bodyContent',
-      message: 'bodyContent must be a string when present',
+      message: TEMPLATE_MESSAGES.BODY_TYPE,
     });
   }
 

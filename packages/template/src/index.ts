@@ -27,5 +27,5 @@ export type {
   RenderOptions,
   WriteOptions,
 } from './templateGenerator';
-export { validateTemplateData, hasErrors } from './validate';
+export { validateTemplateData, hasErrors, TEMPLATE_MESSAGES } from './validate';
 export type { ValidationResult, ValidationLevel } from './validate';
