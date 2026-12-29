@@ -17,11 +17,43 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createContext, runInContext } from 'node:vm';
 import ts from 'typescript';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import type * as BrowserApi from '../src/browser';
-import type * as PublicApi from '../src/index';
+import type { generateFileName } from '../src/browser';
+import type {
+  DEFAULT_MESSAGES,
+  DEFAULT_OUT_DIR,
+  MarkupGeneratorError,
+  TemplateGenerator,
+  createGenerator,
+  generateFileName as MainGenerateFileName,
+  generateTemplate,
+  hasErrors,
+  validateTemplateData,
+  writeGeneratedFile,
+  writeJson,
+} from '../src/index';
+
+/** Public functions and constants exercised through the main entry point. */
+type PublicApi = {
+  DEFAULT_MESSAGES: typeof DEFAULT_MESSAGES,
+  DEFAULT_OUT_DIR: typeof DEFAULT_OUT_DIR,
+  MarkupGeneratorError: typeof MarkupGeneratorError,
+  TemplateGenerator: typeof TemplateGenerator,
+  createGenerator: typeof createGenerator,
+  generateFileName: typeof MainGenerateFileName,
+  generateTemplate: typeof generateTemplate,
+  hasErrors: typeof hasErrors,
+  validateTemplateData: typeof validateTemplateData,
+  writeGeneratedFile: typeof writeGeneratedFile,
+  writeJson: typeof writeJson,
+};
+
+/** Public functions exercised through the browser entry point. */
+type BrowserApi = { generateFileName: typeof generateFileName };
 
 // Verify the built package as a consumer sees it, independently of the source aliases.
+/** One module-resolution condition declared by package.json. */
 type Entry = { types: string; default: string };
+/** Package metadata relevant to consumers. */
 type Manifest = {
   name: string;
   version: string;
@@ -75,11 +107,12 @@ let consumer: string;
 let installed: string;
 let packedFiles: string[];
 let dir: string;
-let esm: typeof PublicApi;
-let cjs: typeof PublicApi;
-let esmBrowser: typeof BrowserApi;
-let cjsBrowser: typeof BrowserApi;
+let esm: PublicApi;
+let cjs: PublicApi;
+let esmBrowser: BrowserApi;
+let cjsBrowser: BrowserApi;
 
+/** Locate an installed runtime dependency from its resolved entry point. */
 function findPackageRoot(requireFrom: NodeJS.Require, name: string): string {
   let current = dirname(requireFrom.resolve(name));
   while (true) {
@@ -89,7 +122,7 @@ function findPackageRoot(requireFrom: NodeJS.Require, name: string): string {
       if (pkg.name === name) return current;
     }
     const parent = dirname(current);
-    if (parent === current) throw new Error('Cannot locate package ' + name);
+    if (parent === current) throw new Error(`Cannot locate package ${name}`);
     current = parent;
   }
 }
@@ -117,6 +150,7 @@ beforeAll(async () => {
       stdio: ['ignore', 'pipe', 'pipe'],
     }
   );
+  /** Entry returned by npm pack --json. */
   type Packed = { name: string; version: string; files: { path: string }[] };
   const parsed = JSON.parse(output) as Packed[] | Record<string, Packed>;
   const reports = Array.isArray(parsed) ? parsed : Object.values(parsed);
@@ -140,10 +174,10 @@ beforeAll(async () => {
   }
 
   const consumerRequire = createRequire(join(consumer, 'index.cjs'));
-  cjs = consumerRequire(manifest.name) as typeof PublicApi;
-  cjsBrowser = consumerRequire(manifest.name + '/browser') as typeof BrowserApi;
-  esm = (await import(/* @vite-ignore */ pathToFileURL(join(installed, manifest.exports['.'].import.default)).href)) as typeof PublicApi;
-  esmBrowser = (await import(/* @vite-ignore */ pathToFileURL(join(installed, manifest.exports['./browser'].import.default)).href)) as typeof BrowserApi;
+  cjs = consumerRequire(manifest.name) as PublicApi;
+  cjsBrowser = consumerRequire(`${manifest.name}/browser`) as BrowserApi;
+  esm = (await import(/* @vite-ignore */ pathToFileURL(join(installed, manifest.exports['.'].import.default)).href)) as PublicApi;
+  esmBrowser = (await import(/* @vite-ignore */ pathToFileURL(join(installed, manifest.exports['./browser'].import.default)).href)) as BrowserApi;
 }, 60000);
 
 afterAll(() => {
@@ -158,6 +192,7 @@ afterEach(() => {
   if (dir) rmSync(dir, { recursive: true, force: true });
 });
 
+/** List public module exports without the CommonJS interoperability marker. */
 function runtimeExports(mod: object): string[] {
   return Object.keys(mod).filter((key) => key !== '__esModule').sort();
 }
@@ -204,7 +239,7 @@ describe('published package', () => {
     const script = [
       "import { createRequire } from 'node:module';",
       "import { fileURLToPath } from 'node:url';",
-      "const require = createRequire(process.cwd() + '/index.cjs');",
+      "const require = createRequire(`${process.cwd()}/index.cjs`);",
       "const result = {};",
       "for (const name of ['markup-generator', 'markup-generator/browser']) {",
       "  const esm = await import(name);",
@@ -234,10 +269,10 @@ describe('published package', () => {
       blocked: Record<string, { esmCode: string; cjsCode: string }>;
     };
     for (const [subpath, entry] of Object.entries(manifest.exports)) {
-      const name = subpath === '.' ? manifest.name : manifest.name + subpath.slice(1);
+      const name = subpath === '.' ? manifest.name : `${manifest.name}${subpath.slice(1)}`;
       const actual = data.result[name];
-      expect(actual.esm.endsWith('/node_modules/' + manifest.name + '/' + entry.import.default.slice(2))).toBe(true);
-      expect(actual.cjs.endsWith('/node_modules/' + manifest.name + '/' + entry.require.default.slice(2))).toBe(true);
+      expect(actual.esm.endsWith(`/node_modules/${manifest.name}/${entry.import.default.slice(2)}`)).toBe(true);
+      expect(actual.cjs.endsWith(`/node_modules/${manifest.name}/${entry.require.default.slice(2)}`)).toBe(true);
       expect(actual.esmKeys).toEqual(actual.cjsKeys);
     }
     for (const codes of Object.values(data.blocked)) {
@@ -258,11 +293,11 @@ describe('published package', () => {
       for (const { fileName } of info.importedFiles) {
         if (fileName.startsWith('.')) {
           const target = resolve(installed, dirname(file), fileName);
-          expect(relative(installed, target).startsWith('..'), file + ' -> ' + fileName).toBe(false);
-          expect(existsSync(target), file + ' -> ' + fileName).toBe(true);
+          expect(relative(installed, target).startsWith('..'), `${file} -> ${fileName}`).toBe(false);
+          expect(existsSync(target), `${file} -> ${fileName}`).toBe(true);
         } else {
           const builtin = fileName.startsWith('node:') || builtins.has(fileName);
-          expect(builtin || Object.prototype.hasOwnProperty.call(manifest.dependencies, fileName), file + ' -> ' + fileName).toBe(true);
+          expect(builtin || Object.prototype.hasOwnProperty.call(manifest.dependencies, fileName), `${file} -> ${fileName}`).toBe(true);
         }
       }
     }
@@ -288,7 +323,7 @@ describe('published package', () => {
         exports: module.exports,
         crypto: { randomUUID: () => '00000000-0000-4000-8000-000000000000' },
       }));
-      const generate = module.exports.generateFileName as typeof BrowserApi.generateFileName;
+      const generate = module.exports.generateFileName as typeof generateFileName;
       expect(typeof generate).toBe('function');
       expect(generate('preview')).toBe('preview-00000000-0000-4000-8000-000000000000.html');
     }
@@ -317,8 +352,8 @@ describe('published package', () => {
 });
 
 describe.each(['ESM', 'CommonJS'] as const)('%s public API contract', (format) => {
-  let api: typeof PublicApi;
-  let browser: typeof BrowserApi;
+  let api: PublicApi;
+  let browser: BrowserApi;
 
   beforeEach(() => {
     api = format === 'ESM' ? esm : cjs;
@@ -327,7 +362,7 @@ describe.each(['ESM', 'CommonJS'] as const)('%s public API contract', (format) =
 
   test('exposes the supported v4 functions and constants', () => {
     for (const name of publicFunctions) {
-      expect(typeof api[name], name).toBe('function');
+      expect(typeof (api as unknown as Record<string, unknown>)[name], name).toBe('function');
     }
     expect(typeof api.DEFAULT_MESSAGES).toBe('object');
     expect(api.DEFAULT_OUT_DIR).toBe('generated');
@@ -344,7 +379,7 @@ describe.each(['ESM', 'CommonJS'] as const)('%s public API contract', (format) =
   });
 
   test('renders an escaped, complete email document without mutating the payload', async () => {
-    const payload = Object.freeze({ title: '<News & "Offers"> ' + "'today'", preview: '<b>Preview</b>' });
+    const payload = Object.freeze({ title: `<News & "Offers"> 'today'`, preview: '<b>Preview</b>' });
     const generator = api.createGenerator({ root: dir });
     const html = await generator.render('weekly', { payload });
 
@@ -413,7 +448,7 @@ describe.each(['ESM', 'CommonJS'] as const)('%s public API contract', (format) =
   test('passes custom content to the template pipeline and preserves renderer output', async () => {
     api.writeJson(join(dir, 'data.json'), { title: 'Лист' });
     writeFileSync(join(dir, 'body.html'), '<p>Привіт, світе ✉️</p>');
-    const render = vi.fn((id: string, input: { string: string }) => '<article id="' + id + '">' + input.string + '</article>');
+    const render = vi.fn((id: string, input: { string: string }) => `<article id="${id}">${input.string}</article>`);
 
     const output = await api.generateTemplate({
       cwd: dir,
