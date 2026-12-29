@@ -40,7 +40,9 @@ type Manifest = {
 
 /** A workspace directory and its manifest. */
 type Workspace = { folder: string; dir: string; manifest: Manifest };
+/** Runtime exports of a built module. */
 type ModuleExports = Record<string, unknown>;
+/** Supported module formats. */
 type Format = 'esm' | 'cjs';
 
 /** Built template package API used by the rendering tests. */
@@ -80,7 +82,7 @@ function isInside(parent: string, target: string): boolean {
 function exportTargets(value: unknown): string[] {
   if (typeof value === 'string') return [value];
   if (value && typeof value === 'object') return Object.values(value).flatMap(exportTargets);
-  throw new Error('Unexpected package export declaration: ' + JSON.stringify(value));
+  throw new Error(`Unexpected package export declaration: ${JSON.stringify(value)}`);
 }
 
 /** Find a dependency's package root. */
@@ -91,9 +93,15 @@ function dependencyRoot(from: string, name: string): string {
       return realpathSync(dir);
     }
     const parent = dirname(dir);
-    if (parent === dir) throw new Error('Cannot locate dependency ' + name);
+    if (parent === dir) throw new Error(`Cannot locate dependency ${name}`);
     dir = parent;
   }
+}
+
+/** Return a value, failing the test if it is missing. */
+function required<T>(value: T | null | undefined): T {
+  if (value === null || value === undefined) throw new Error("Expected a defined value");
+  return value;
 }
 
 /** Native resolution results for one package name. */
@@ -104,7 +112,9 @@ type NativeResult = {
   cjs: string[];
 };
 
+/** Native Node resolution results grouped by workspace package. */
 let native: Record<string, NativeResult>;
+/** Built modules exposed by the root package. */
 let builtRoot: Record<Format, ModuleExports>;
 const workspaceModules = new Map<string, Record<Format, ModuleExports>>();
 
@@ -190,14 +200,14 @@ describe('workspace package metadata and built exports', () => {
     expect(workspaces.length).toBeGreaterThan(0);
     expect(byName.size).toBe(workspaces.length);
     for (const { folder, manifest } of workspaces) {
-      expect(manifest.name).toBe('@llazyemail/' + folder);
+      expect(manifest.name).toBe(`@llazyemail/${folder}`);
       expect(manifest.type, folder).toBe('module');
       expect(manifest.private, folder).toBe(true);
       expect(manifest.license, folder).toBe(rootManifest.license);
       expect(manifest.engines.node, folder).toBe(rootManifest.engines.node);
       expect(manifest.repository, folder).toEqual({
         ...rootManifest.repository,
-        directory: 'packages/' + folder,
+        directory: `packages/${folder}`,
       });
     }
   });
@@ -211,7 +221,7 @@ describe('workspace package metadata and built exports', () => {
       const workspace = byName.get(name);
       expect(workspace, name).toBeDefined();
       expect(range, name).toBe('workspace:^');
-      expect(realpathSync(join(root, 'node_modules', name)), name).toBe(realpathSync(workspace!.dir));
+      expect(realpathSync(join(root, 'node_modules', name)), name).toBe(realpathSync(required(workspace).dir));
     }
     for (const name of Object.keys(rootManifest.dependencies ?? {})) {
       expect(name.startsWith('@llazyemail/'), name).toBe(false);
@@ -223,17 +233,17 @@ describe('workspace package metadata and built exports', () => {
     const visited = new Set<string>();
     /** Walk internal runtime dependencies and fail on a cycle. */
     function visit(name: string): void {
-      expect(visiting.has(name), 'Dependency cycle at ' + name).toBe(false);
+      expect(visiting.has(name), `Dependency cycle at ${name}`).toBe(false);
       if (visited.has(name)) return;
       visiting.add(name);
-      const workspace = byName.get(name)!;
+      const workspace = required(byName.get(name));
       for (const [dependency, range] of Object.entries(workspace.manifest.dependencies ?? {})) {
         if (!dependency.startsWith('@llazyemail/')) continue;
         const target = byName.get(dependency);
-        expect(target, name + ' -> ' + dependency).toBeDefined();
-        expect(range, name + ' -> ' + dependency).toBe('workspace:^');
+        expect(target, `${name} -> ${dependency}`).toBeDefined();
+        expect(range, `${name} -> ${dependency}`).toBe('workspace:^');
         expect(realpathSync(join(workspace.dir, 'node_modules', dependency))).toBe(
-          realpathSync(target!.dir)
+          realpathSync(required(target).dir)
         );
         visit(dependency);
       }
@@ -277,7 +287,7 @@ describe('workspace package metadata and built exports', () => {
       expect(result.esm.length).toBeGreaterThan(0);
       expect(result.esm).toEqual(result.cjs);
 
-      const modules = workspaceModules.get(folder)!;
+      const modules = required(workspaceModules.get(folder));
       expect(exportNames(modules.esm)).toEqual(result.esm.map((entry) => entry.split(':')[0]));
       expect(exportNames(modules.cjs)).toEqual(result.cjs.map((entry) => entry.split(':')[0]));
     }
@@ -290,11 +300,11 @@ describe('workspace package metadata and built exports', () => {
       const expected = new Set<string>();
       for (const workspace of workspaces) {
         if (workspace.folder === 'core') continue;
-        const modules = workspaceModules.get(workspace.folder)![format];
+        const modules = required(workspaceModules.get(workspace.folder))[format];
         for (const name of exportNames(modules)) {
           if (workspace.folder === 'template' && templateOnly.has(name)) continue;
           expected.add(name);
-          expect(typeof published[name], format + ': ' + workspace.folder + '.' + name).toBe(
+          expect(typeof published[name], `${format}: ${workspace.folder}.${name}`).toBe(
             typeof modules[name]
           );
         }
@@ -319,7 +329,7 @@ describe('workspace package metadata and built exports', () => {
         const path = join(dir, 'dist', file);
         const imports = ts.preProcessFile(readFileSync(path, 'utf8'), true, true).importedFiles;
         for (const { fileName } of imports) {
-          const label = folder + '/dist/' + file + ' -> ' + fileName;
+          const label = `${folder}/dist/${file} -> ${fileName}`;
           if (fileName.startsWith('.')) {
             expect(isInside(dir, resolve(dirname(path), fileName)), label).toBe(true);
             continue;
@@ -343,7 +353,7 @@ describe('workspace package metadata and built exports', () => {
       const path = resolve(root, entry);
       const reference = readFileSync(path, 'utf8').trimEnd().match(/\/\/# sourceMappingURL=(\S+)$/);
       expect(reference, entry).not.toBeNull();
-      const mapPath = resolve(dirname(path), reference![1]);
+      const mapPath = resolve(dirname(path), required(reference)[1]);
       expect(isInside(join(root, 'dist'), mapPath), entry).toBe(true);
       const map = JSON.parse(readFileSync(mapPath, 'utf8')) as {
         version: number;
@@ -366,6 +376,7 @@ describe('workspace package metadata and built exports', () => {
 });
 
 describe('packed workspace archives', () => {
+  /** Temporary directory containing packed archives and the consumer. */
   let sandbox: string;
 
   beforeAll(() => {
@@ -381,7 +392,7 @@ describe('packed workspace archives', () => {
     mkdirSync(modules, { recursive: true });
     writeFileSync(join(consumer, 'package.json'), JSON.stringify({ name: 'consumer', type: 'module' }));
 
-    const workspace = byName.get('@llazyemail/template')!;
+    const workspace = required(byName.get('@llazyemail/template'));
     const archive = join(sandbox, 'template.tgz');
     const output = execFileSync(
       'pnpm',
@@ -423,7 +434,7 @@ describe('packed workspace archives', () => {
     for (const [name, range] of Object.entries(packed.dependencies ?? {})) {
       const dependency = byName.get(name);
       expect(dependency, name).toBeDefined();
-      expect(range).toBe('^' + dependency!.manifest.version);
+      expect(range).toBe(`^${required(dependency).manifest.version}`);
     }
 
     for (const other of workspaces) {
@@ -462,12 +473,14 @@ describe('packed workspace archives', () => {
 });
 
 describe.each(['esm', 'cjs'] as const)('%s built workspace rendering', (format) => {
+  /** Temporary directory for the current rendering test. */
   let dir: string;
+  /** Built template API for the module format under test. */
   let api: TemplateApi;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), 'markup-workspace-render-'));
-    api = workspaceModules.get('template')![format] as unknown as TemplateApi;
+    api = required(workspaceModules.get('template'))[format] as unknown as TemplateApi;
     mkdirSync(join(dir, 'src', 'templates'), { recursive: true });
     mkdirSync(join(dir, 'src', 'data'), { recursive: true });
   });
