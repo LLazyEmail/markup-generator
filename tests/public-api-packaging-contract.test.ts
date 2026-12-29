@@ -239,7 +239,7 @@ describe('published package', () => {
     const script = [
       "import { createRequire } from 'node:module';",
       "import { fileURLToPath } from 'node:url';",
-      "const require = createRequire(`${process.cwd()}/index.cjs`);",
+      "const require = createRequire(import.meta.url);",
       "const result = {};",
       "for (const name of ['markup-generator', 'markup-generator/browser']) {",
       "  const esm = await import(name);",
