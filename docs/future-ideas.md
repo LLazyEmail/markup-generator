@@ -20,14 +20,17 @@ that could be revisited in v4.x. None are committed work.
 6. **Front-matter driven lists** — the `recipes:` YAML array (title, subtitle,
    image, link) is a nice generic "card list" model for templates.
 
-## Status (2026-11-06)
+## Status (2026-12-28)
 
 - Logger abstraction: done (`createConsoleLogger` in `@llazyemail/fs`).
 - Structured validation: done (`validateTemplateData` in `@llazyemail/template`).
-- Remaining high-value items: HTML sanity check, template option guards beyond the current validator, real-world fixtures.
+- HTML sanity check: started on `feat/html-sanity-check` (`checkHtmlSanity`).
+- Template option guards: started on `feat/template-option-guards` (`previewText` + `TEMPLATE_MESSAGES`).
+- Fixtures: started on `feat/test-fixtures` (`tests/fixtures/newsletter.md`, `recipes.md`).
+- Runtime deprecation warnings: started on `feat/runtime-deprecation-warnings` (v5 plan step 1).
 
 ## Recommended next steps
 
 - Raise coverage thresholds once the render job is stable.
-- Add more real-world fixtures under tests/fixtures/.
-
+- Finish and merge the feature branches above when ready.
+- Cut v5 after the deprecation warnings have been in a minor for a while.
