@@ -3,7 +3,16 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+/** Temporary directory used by the current test. */
 let tempDir: string | undefined;
+
+/** Compatibility API signatures; these exports are intentionally exercised here. */
+interface LegacyApi {
+  /** Legacy directory creation wrapper. */
+  isFolderExists(dir: string): void;
+  /** Legacy HTML writer. */
+  writeHTML(fileName: string, data: string, dir?: string): Promise<void>;
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,15 +27,28 @@ afterEach(() => {
 async function setup() {
   vi.resetModules();
   tempDir = mkdtempSync(join(tmpdir(), 'markup-deprecation-'));
-  const spy = vi.spyOn(process, 'emitWarning').mockImplementation(() => {});
+  /** Warnings captured during the current test. */
+  const warnings: unknown[][] = [];
+  /** Spy that records warnings without printing them. */
+  const spy = vi.spyOn(process, 'emitWarning').mockImplementation((...args: unknown[]) => {
+    warnings.push(args);
+  });
+  /** Current public API loaded from a fresh module instance. */
   const api = await import('../src/index');
-  return { api, spy, dir: tempDir };
+  /** Legacy exports, looked up by name to verify backward compatibility. */
+  const legacy: LegacyApi = {
+    isFolderExists: Reflect.get(api, 'isFolderExists'),
+    writeHTML: Reflect.get(api, 'writeHTML'),
+  };
+  return { api, legacy, spy, warnings, dir: tempDir };
 }
 
 describe('runtime deprecation warnings', () => {
   test('preferred replacements do not emit warnings', async () => {
-    const { api, spy, dir } = await setup();
+    /** Fresh API and warning capture for this test. */
+    const { api, spy, warnings, dir } = await setup();
     api.ensureDir(join(dir, 'preferred'));
+    /** Path of the file written by the preferred API. */
     const file = await api.writeGeneratedFile({
       fileName: 'preferred.html',
       content: '<p>preferred</p>',
@@ -34,12 +56,14 @@ describe('runtime deprecation warnings', () => {
     });
     expect(readFileSync(file, 'utf-8')).toBe('<p>preferred</p>');
     expect(spy).not.toHaveBeenCalled();
+    expect(warnings).toEqual([]);
   });
 
   test('writeHTML warns once and keeps writing files', async () => {
-    const { api, spy, dir } = await setup();
-    await api.writeHTML('first.html', 'first', dir);
-    await api.writeHTML('second.html', 'second', dir);
+    /** Fresh API and warning capture for this test. */
+    const { legacy, spy, dir } = await setup();
+    await legacy.writeHTML('first.html', 'first', dir);
+    await legacy.writeHTML('second.html', 'second', dir);
 
     expect(readFileSync(join(dir, 'first.html'), 'utf-8')).toBe('first');
     expect(readFileSync(join(dir, 'second.html'), 'utf-8')).toBe('second');
@@ -52,21 +76,25 @@ describe('runtime deprecation warnings', () => {
   });
 
   test('writeHTML warns when the first call fails validation', async () => {
-    const { api, spy, dir } = await setup();
-    await expect(api.writeHTML('empty.html', '', dir)).rejects.toThrow(
+    /** Fresh API and warning capture for this test. */
+    const { api, legacy, spy, dir } = await setup();
+    await expect(legacy.writeHTML('empty.html', '', dir)).rejects.toThrow(
       api.DEFAULT_MESSAGES.EMPTY_CONTENT
     );
-    await api.writeHTML('ok.html', 'ok', dir);
+    await legacy.writeHTML('ok.html', 'ok', dir);
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
   test('isFolderExists warns once and keeps creating directories', async () => {
-    const { api, spy, dir } = await setup();
+    /** Fresh API and warning capture for this test. */
+    const { legacy, spy, dir } = await setup();
+    /** First nested directory to create. */
     const first = join(dir, 'first', 'nested');
+    /** Second directory to create. */
     const second = join(dir, 'second');
-    api.isFolderExists(first);
-    api.isFolderExists(second);
-    api.isFolderExists(first);
+    legacy.isFolderExists(first);
+    legacy.isFolderExists(second);
+    legacy.isFolderExists(first);
 
     expect(existsSync(first)).toBe(true);
     expect(existsSync(second)).toBe(true);
@@ -79,11 +107,15 @@ describe('runtime deprecation warnings', () => {
   });
 
   test('each deprecated API emits its own warning', async () => {
-    const { api, spy, dir } = await setup();
-    api.isFolderExists(dir);
-    await api.writeHTML('one.html', 'one', dir);
-    api.isFolderExists(dir);
-    await api.writeHTML('two.html', 'two', dir);
+    /** Fresh API and warning capture for this test. */
+    const { legacy, spy, warnings, dir } = await setup();
+    expect(typeof legacy.isFolderExists).toBe('function');
+    expect(typeof legacy.writeHTML).toBe('function');
+    legacy.isFolderExists(dir);
+    await legacy.writeHTML('one.html', 'one', dir);
+    legacy.isFolderExists(dir);
+    await legacy.writeHTML('two.html', 'two', dir);
     expect(spy).toHaveBeenCalledTimes(2);
+    expect(warnings).toHaveLength(2);
   });
 });

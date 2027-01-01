@@ -6,6 +6,7 @@ import { MarkupGeneratorError } from './errors';
 import { generateFileName } from './generateFileName';
 import type { WriteGeneratedFileOptions } from './types';
 
+/** Whether the writeHTML deprecation warning has been emitted in this process. */
 let writeHtmlWarned = false;
 
 /** Emits the writeHTML deprecation warning on its first call in the process. */

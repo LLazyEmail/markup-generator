@@ -7,6 +7,7 @@ export function ensureDir(dir: string): void {
   }
 }
 
+/** Whether the isFolderExists deprecation warning has been emitted in this process. */
 let isFolderExistsWarned = false;
 
 /**

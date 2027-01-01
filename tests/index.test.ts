@@ -75,9 +75,13 @@ describe('v4 legacy API surface', () => {
 
   test('deprecated aliases are still exported', () => {
     expect(typeof api.writeHTML).toBe('function');
-    expect(typeof api.isFolderExists).toBe('function');
+    // The legacy export keeps the behavior of ensureDir, so look it up by name.
+    /** Legacy directory wrapper exported for backward compatibility. */
+    const legacyCreateDir = Reflect.get(api, 'isFolderExists') as (dir: string) => void;
+    expect(typeof legacyCreateDir).toBe('function');
+    /** Nested directory created through the legacy export. */
     const dir = resolve(outDir, 'nested', 'legacy');
-    expect(api.isFolderExists(dir)).toBeUndefined();
+    expect(legacyCreateDir(dir)).toBeUndefined();
     expect(existsSync(dir)).toBe(true);
     expect(api.ensureDir(dir)).toBeUndefined();
   });
