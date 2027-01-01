@@ -276,3 +276,6 @@ if (hasErrors(results)) {
   console.error(results);
 }
 ```
+
+`validateTemplateData` also returns a warning when `previewText` is present, non-null, and not a string.
+The shared validation messages are exported from `markup-generator` as `TEMPLATE_MESSAGES`.

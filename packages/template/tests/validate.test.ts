@@ -33,11 +33,11 @@ describe('validateTemplateData', () => {
   });
 
   test('warns on non-string previewText', () => {
-    const r = validateTemplateData({ title: 'Ok', previewText: 1 });
-    expect(r.some((x) => x.field === 'previewText' && x.level === 'warning')).toBe(
-      true
-    );
-    expect(r[0].message).toBe(TEMPLATE_MESSAGES.PREVIEW_TEXT_TYPE);
+    const previewResults = validateTemplateData({ title: 'Ok', previewText: 1 });
+    expect(
+      previewResults.some((issue) => issue.field === 'previewText' && issue.level === 'warning')
+    ).toBe(true);
+    expect(previewResults[0].message).toBe(TEMPLATE_MESSAGES.PREVIEW_TEXT_TYPE);
   });
 
   test('errors on non-string bodyContent', () => {
