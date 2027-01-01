@@ -40,6 +40,7 @@ Re-run the search before cutting v5: `gh search code "writeHTML org:LLazyEmail"`
 ## 4. Steps for the v5 PR (when it is time)
 
 1. Optional, in a 4.x minor: make `writeHTML` and `isFolderExists` print a one-time `process.emitWarning(..., 'DeprecationWarning')` so consumers see it at runtime, not only in JSDoc. Add a changeset (`minor`).
+   - Update: step 1 is implemented. Each deprecated function warns once per process. `isFolderExists` is now a wrapper around `ensureDir`, with the same behavior, rather than the same function object.
 2. In the v5 PR:
    - delete `writeHTML` from `packages/write/src/write.ts` and its export from `packages/write/src/index.ts` and the root barrel;
    - delete the `isFolderExists` alias from `@llazyemail/fs` and the root barrel;
