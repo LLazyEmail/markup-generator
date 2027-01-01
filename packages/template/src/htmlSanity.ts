@@ -9,8 +9,12 @@ import type { ValidationResult } from './validate';
  * - looks like HTML (contains a tag)
  * - contains at least one <table> (email-client safe layout)
  * - not just a tiny fragment (optional length warning)
+ *
+ * @param html Generated email HTML to inspect.
+ * @returns Structured errors and warnings; empty when all checks pass.
  */
 export function checkHtmlSanity(html: string): ValidationResult[] {
+  /** Validation errors and warnings collected for this input. */
   const results: ValidationResult[] = [];
 
   if (typeof html !== 'string' || html.trim() === '') {
