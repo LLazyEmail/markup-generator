@@ -29,3 +29,4 @@ export type {
 } from './templateGenerator';
 export { validateTemplateData, hasErrors, TEMPLATE_MESSAGES } from './validate';
 export type { ValidationResult, ValidationLevel } from './validate';
+export { checkHtmlSanity } from './htmlSanity';

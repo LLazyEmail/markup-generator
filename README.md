@@ -151,6 +151,7 @@ generateTemplate({
 
 - `writeHTML(fileName, data, dir)` — **deprecated**, use `writeGeneratedFile({ fileName, content, dir })`. Removed in v5.
 - `isFolderExists(dir)` — **deprecated** alias of `ensureDir(dir)`. Removed in v5.
+- `writeHTML` and `isFolderExists` each still work and emit a Node.js `DeprecationWarning` once per process, on the first call. `writeGeneratedFile` and `ensureDir` do not emit these warnings.
 - The removal plan, affected repos and steps for 5.0.0 are in [docs/v5-deprecation-plan.md](docs/v5-deprecation-plan.md).
 - `writingFile(content, prefix)` — **removed**, use `writeGeneratedFile({ content, prefix })`.
 
@@ -279,3 +280,21 @@ if (hasErrors(results)) {
 
 `validateTemplateData` also returns a warning when `previewText` is present, non-null, and not a string.
 The shared validation messages are exported from `markup-generator` as `TEMPLATE_MESSAGES`.
+
+### HTML sanity checks
+
+`checkHtmlSanity(html)` is exported from `markup-generator`. It is a pure check
+for generated email HTML and returns the same structured results without printing:
+
+```ts
+import { checkHtmlSanity, hasErrors } from 'markup-generator';
+
+const issues = checkHtmlSanity('<table width="100%"><tr><td>Hello</td></tr></table>');
+if (hasErrors(issues)) {
+  console.error(issues);
+}
+```
+
+Empty or non-string input and text without an HTML tag produce errors. HTML without
+a `<table>`, or shorter than 40 characters, produces warnings. An empty result
+array means that all checks passed.
