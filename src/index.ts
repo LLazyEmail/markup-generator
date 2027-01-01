@@ -29,6 +29,7 @@ export {
   // docs/using-as-core-of-larger-project.md and used by examples/).
   validateTemplateData,
   hasErrors,
+  TEMPLATE_MESSAGES,
 } from '@llazyemail/template';
 export type {
   ValidationResult,

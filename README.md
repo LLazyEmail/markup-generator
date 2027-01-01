@@ -278,6 +278,9 @@ if (hasErrors(results)) {
 }
 ```
 
+`validateTemplateData` also returns a warning when `previewText` is present, non-null, and not a string.
+The shared validation messages are exported from `markup-generator` as `TEMPLATE_MESSAGES`.
+
 ### HTML sanity checks
 
 `checkHtmlSanity(html)` is exported from `markup-generator`. It is a pure check
