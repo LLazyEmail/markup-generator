@@ -26,6 +26,7 @@ registry** (trusted publishing / OIDC), not GitHub Packages.
 | `tests/` | Root vitest suite |
 | `docs/` | Architecture / upgrade notes (extend; do not delete) |
 | `.github/workflows/ci.yml` | Lint, typecheck, turbo build + test + coverage |
+| `.github/workflows/auto-rebase-prs.yml` | Keep open PRs current with shared `LLazyEmail/pr-rebase`; see `docs/auto-rebase.md` |
 | `.github/workflows/npm-publish.yml` | Release / dry-run publish to npm |
 
 Internal deps use `workspace:^`. Do not replace them with git URLs.
