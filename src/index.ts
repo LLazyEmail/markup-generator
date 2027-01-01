@@ -20,6 +20,7 @@ export * from '@llazyemail/cli';
 // `@llazyemail/read`; list its own symbols explicitly to avoid duplicate exports.
 export {
   buildFallbackContent,
+  checkHtmlSanity,
   generateTemplate,
   TemplateGenerator,
   createGenerator,

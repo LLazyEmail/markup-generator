@@ -74,6 +74,7 @@ const publicFunctions = [
   'MarkupGeneratorError',
   'TemplateGenerator',
   'buildFallbackContent',
+  'checkHtmlSanity',
   'createConsoleLogger',
   'createGenerator',
   'ensureDir',

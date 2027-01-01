@@ -276,3 +276,21 @@ if (hasErrors(results)) {
   console.error(results);
 }
 ```
+
+### HTML sanity checks
+
+`checkHtmlSanity(html)` is exported from `markup-generator`. It is a pure check
+for generated email HTML and returns the same structured results without printing:
+
+```ts
+import { checkHtmlSanity, hasErrors } from 'markup-generator';
+
+const issues = checkHtmlSanity('<table width="100%"><tr><td>Hello</td></tr></table>');
+if (hasErrors(issues)) {
+  console.error(issues);
+}
+```
+
+Empty or non-string input and text without an HTML tag produce errors. HTML without
+a `<table>`, or shorter than 40 characters, produces warnings. An empty result
+array means that all checks passed.
