@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.4.0
+
+### Minor Changes
+
+- 7955ab6: Add `checkHtmlSanity(html)` in `@llazyemail/template`. Pure function returning structured `{ level, message, field? }` results (empty, no tag, missing `<table>`, very short). Does not print.
+- ac2f31c: `writeHTML` and `isFolderExists` now emit a one-time `DeprecationWarning` when called. They still work; the warning points at the v5 replacements (`writeGeneratedFile` and `ensureDir`).
+
 ## 4.3.1
 
 ### Patch Changes
