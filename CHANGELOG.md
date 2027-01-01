@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.5.0
+
+### Minor Changes
+
+- a237dce: `validateTemplateData` now also checks `previewText` (warning if present and not a string). Validation messages are exported as `TEMPLATE_MESSAGES` so CLI and tests share the same wording.
+
 ## 4.4.0
 
 ### Minor Changes
