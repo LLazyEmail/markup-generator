@@ -75,7 +75,11 @@ describe('v4 legacy API surface', () => {
 
   test('deprecated aliases are still exported', () => {
     expect(typeof api.writeHTML).toBe('function');
-    expect(api.isFolderExists).toBe(api.ensureDir);
+    expect(typeof api.isFolderExists).toBe('function');
+    const dir = resolve(outDir, 'nested', 'legacy');
+    expect(api.isFolderExists(dir)).toBeUndefined();
+    expect(existsSync(dir)).toBe(true);
+    expect(api.ensureDir(dir)).toBeUndefined();
   });
 
   test('re-exports every scoped package', () => {

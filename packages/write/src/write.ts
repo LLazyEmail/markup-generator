@@ -8,6 +8,7 @@ import type { WriteGeneratedFileOptions } from './types';
 
 let writeHtmlWarned = false;
 
+/** Emits the writeHTML deprecation warning on its first call in the process. */
 function warnWriteHtmlOnce(): void {
   if (writeHtmlWarned) return;
   writeHtmlWarned = true;
@@ -17,6 +18,34 @@ function warnWriteHtmlOnce(): void {
     'markup-generator:writeHTML'
   );
 }
+
+/** Validates and writes UTF-8 text, creating the target directory if needed. */
+const writeText = async (
+  fileName: string,
+  data: string,
+  dir = 'generated'
+): Promise<void> => {
+  if (!data) {
+    throw new MarkupGeneratorError('EMPTY_CONTENT');
+  }
+
+  if (typeof data !== 'string') {
+    throw new MarkupGeneratorError('NOT_A_STRING');
+  }
+
+  if (dir === '') {
+    dir = 'generated';
+  }
+
+  ensureDir(pathResolve(dir));
+  const fullPath = pathResolve(`${dir}/${fileName}`);
+
+  try {
+    await writeFile(fullPath, data, 'utf-8');
+  } catch (err) {
+    throw new MarkupGeneratorError('WRITE_FAILED', undefined, { cause: err });
+  }
+};
 
 /**
  * @deprecated since 4.0.0 — use `writeGeneratedFile({ fileName, content, dir })`,
@@ -44,33 +73,6 @@ const writeHTML = (
 ): Promise<void> => {
   warnWriteHtmlOnce();
   return writeText(fileName, data, dir);
-};
-
-const writeText = async (
-  fileName: string,
-  data: string,
-  dir = 'generated'
-): Promise<void> => {
-  if (!data) {
-    throw new MarkupGeneratorError('EMPTY_CONTENT');
-  }
-
-  if (typeof data !== 'string') {
-    throw new MarkupGeneratorError('NOT_A_STRING');
-  }
-
-  if (dir === '') {
-    dir = 'generated';
-  }
-
-  ensureDir(pathResolve(dir));
-  const fullPath = pathResolve(`${dir}/${fileName}`);
-
-  try {
-    await writeFile(fullPath, data, 'utf-8');
-  } catch (err) {
-    throw new MarkupGeneratorError('WRITE_FAILED', undefined, { cause: err });
-  }
 };
 
 /**

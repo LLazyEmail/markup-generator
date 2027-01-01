@@ -151,6 +151,7 @@ generateTemplate({
 
 - `writeHTML(fileName, data, dir)` — **deprecated**, use `writeGeneratedFile({ fileName, content, dir })`. Removed in v5.
 - `isFolderExists(dir)` — **deprecated** alias of `ensureDir(dir)`. Removed in v5.
+- `writeHTML` and `isFolderExists` each still work and emit a Node.js `DeprecationWarning` once per process, on the first call. `writeGeneratedFile` and `ensureDir` do not emit these warnings.
 - The removal plan, affected repos and steps for 5.0.0 are in [docs/v5-deprecation-plan.md](docs/v5-deprecation-plan.md).
 - `writingFile(content, prefix)` — **removed**, use `writeGeneratedFile({ content, prefix })`.
 
